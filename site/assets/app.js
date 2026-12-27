@@ -215,11 +215,11 @@ async function similar(id, m) {
   side.innerHTML = tools + sh + `<h3>مشابہ مباحث</h3><div class="note">خودکار · مسئلہ بہ مسئلہ لفظی مشابہت سے، نظرِ ثانی کے بغیر</div>
     ${rows.join("") || '<p class="muted small">اس مسئلے کے مشابہ مقامات نہیں ملے۔</p>'}
     <p><a href="#" id="back" class="small">باب کے مقامات دیکھیں</a></p>`;
-  translate && LANG === "ar" && translate(side);
+  LANG === "ar" && translate(side);
   $("#back").onclick = (e) => { e.preventDefault(); babPanel(id, ps.length ? ps[0][0] : 0); };
   const pa = ps.length ? ps[0][0] : 0, pz = ps.length ? ps[ps.length - 1][0] : 0;
   $("#ccite").onclick = () => copyCite(d0, pa, whole, pz);
-  $("#cbask").onclick = () => addDialog(id, d0, pa, whole, pz);
+  $("#cbask").onclick = () => addDialog(id, d0, pa, whole, pz, m);
   $("#cset").onclick = citeSettings;
   side.querySelectorAll(".bad").forEach(b => b.onclick = () => report(d0.meta, d0.pages[pa], `غلط ربط: ${b.dataset.r}`));
 }

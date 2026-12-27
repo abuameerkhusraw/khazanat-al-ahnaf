@@ -193,7 +193,8 @@ def main():
             heads = [p for p in paras if HEAD.match(p) and len(p) < 70]
             for h in heads: toc.append([h, len(out_pages)])
             n = printed_no(pages[i])
-            paras = [x for x in paras if not NUM.match(x)]
+            paras = [x for x in paras if not NUM.match(x) and re.search(r"[\u0621-\u064A]", x)]
+            if paras: paras[-1] = re.sub(r"\s+[0-9\u0660-\u0669\u06F0-\u06F9]{1,4}\s*$", "", paras[-1])
             out_pages.append({"p": i + 1, "n": n, "t": paras})
         from collections import Counter
         offs = Counter(x["n"] - x["p"] for x in out_pages if x["n"])

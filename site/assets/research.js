@@ -41,7 +41,7 @@ function citeOf(d, pi, text, pe) {
 }
 function toast(msg) {
   let t = $("#toast"); if (!t) { t = document.createElement("div"); t.id = "toast"; document.body.appendChild(t); }
-  t.textContent = trText ? trText(msg) : msg; t.className = "show"; clearTimeout(t._h); t._h = setTimeout(() => t.className = "", 1800);
+  t.textContent = LANG === "ar" ? trText(msg) : msg; t.className = "show"; clearTimeout(t._h); t._h = setTimeout(() => t.className = "", 1800);
 }
 async function copyCite(d, pi, text, pe) {
   const c = citeOf(d, pi, text, pe);
@@ -55,7 +55,7 @@ function citeSettings() {
     <textarea id="ctpl" class="ar" rows="3">${esc(localStorage.getItem("citetpl") || CITE_FMTS.saylani.tpl)}</textarea>
     <p class="small muted">اپنے انداز میں یہ خانے لکھ سکتے ہیں: {عبارت} {کتاب} {مصنف} {جلد} {صفحہ} {ناشر} {باب}</p>
     <div class="row"><button class="pri" id="cok">محفوظ کریں</button><button id="cno">بند کریں</button></div>`;
-  document.body.appendChild(dlg); translate && translate(dlg); dlg.showModal();
+  document.body.appendChild(dlg); LANG === "ar" && translate(dlg); dlg.showModal();
   $("#cok", dlg).onclick = () => {
     localStorage.setItem("citefmt", $("input[name=cf]:checked", dlg).value);
     localStorage.setItem("citetpl", $("#ctpl", dlg).value); dlg.close(); dlg.remove(); toast("محفوظ ہو گیا");
@@ -76,14 +76,14 @@ function askBasket(id, d, pi, text, x, y) {
   const pop = document.createElement("div"); pop.id = "selpop";
   pop.innerHTML = `<span>ذخیرۂ مطالعہ میں ڈالنا ہے؟</span><button class="pri" data-a="y">ہاں</button><button data-a="c">حوالہ نقل</button><button data-a="n">نہیں</button>`;
   pop.style.top = (y + window.scrollY + 10) + "px"; pop.style.left = Math.max(8, Math.min(x - 120, innerWidth - 330)) + "px";
-  document.body.appendChild(pop); translate && translate(pop);
+  document.body.appendChild(pop); LANG === "ar" && translate(pop);
   pop.onmousedown = (e) => e.preventDefault();
   pop.querySelector("[data-a=y]").onclick = () => { closePop(); addDialog(id, d, pi, text); };
   pop.querySelector("[data-a=c]").onclick = () => { closePop(); copyCite(d, pi, text); };
   pop.querySelector("[data-a=n]").onclick = closePop;
 }
 function closePop() { const p = $("#selpop"); if (p) p.remove(); }
-function addDialog(id, d, pi, text, pe) {
+function addDialog(id, d, pi, text, pe, m) {
   const items = basket.all();
   const bs = [...new Set(items.map(i => i.basket))], subs = [...new Set(items.map(i => i.sub).filter(Boolean))];
   const sugB = babOf(id, pi) || cleanHead(headingAt(d, pi)) || "عمومی", sugS = cleanHead(headingAt(d, pi));
@@ -98,12 +98,12 @@ function addDialog(id, d, pi, text, pe) {
     <label>یادداشت <input id="bn" placeholder="اختیاری"></label>
     <p class="small muted">عنوان اور ذیلی عنوان کتاب کے باب اور فصل سے تجویز کیے گئے ہیں، بدل سکتے ہیں۔</p>
     <div class="row"><button class="pri" id="bok">ڈال دیں</button><button id="bno">رہنے دیں</button></div>`;
-  document.body.appendChild(dlg); translate && translate(dlg); dlg.showModal();
+  document.body.appendChild(dlg); LANG === "ar" && translate(dlg); dlg.showModal();
   dlg.querySelectorAll(".chip").forEach(c => c.onclick = () => { $("#bb", dlg).value = c.dataset.b; });
   $("#bno", dlg).onclick = () => { dlg.close(); dlg.remove(); };
   $("#bok", dlg).onclick = () => {
     const pg = d.pages[pi], all = basket.all();
-    all.push({ id: Date.now(), book: id, pi, pe: pe == null ? pi : pe, text: text.trim(), basket: $("#bb", dlg).value.trim() || "عمومی", sub: $("#bs", dlg).value.trim(), note: $("#bn", dlg).value.trim(), at: Date.now() });
+    all.push({ id: Date.now(), book: id, pi, pe: pe == null ? pi : pe, m: m == null ? null : m, text: text.trim(), basket: $("#bb", dlg).value.trim() || "عمومی", sub: $("#bs", dlg).value.trim(), note: $("#bn", dlg).value.trim(), at: Date.now() });
     basket.save(all); dlg.close(); dlg.remove(); toast("ذخیرۂ مطالعہ میں ڈال دیا");
   };
 }
@@ -133,8 +133,8 @@ async function basketPage(q) {
     <div id="blist">${list.map(i => { const d = books[i.book]; return `<div class="bitem" data-i="${i.id}">
       <div class="bh"><b>${esc(i.basket)}</b>${i.sub ? ` › <span class="ar">${esc(i.sub)}</span>` : ""}</div>
       <div class="ar quote">${esc(i.text)}</div>${i.note ? `<div class="small">${esc(i.note)}</div>` : ""}
-      <div class="ar cite">${esc(citeOf(d, i.pi, i.text, i.pe))}</div>
-      <div class="row small"><a href="#/b/${i.book}/${i.pi + 1}">کتاب میں دیکھیں</a><button data-c="${i.id}">حوالہ نقل</button><button data-d="${i.id}" class="bad">نکال دیں</button></div></div>`; }).join("") || '<p class="muted">ذخیرۂ مطالعہ ابھی خالی ہے۔</p>'}</div>`;
+      <div class="ar cite">${esc(CITE_FMTS.short.tpl.replace("{کتاب}", d.meta.title).replace("{جلد}", d.meta.jild || 1).replace("{صفحہ}", citeOf(d, i.pi, "", i.pe).match(/ص ([\d-]+)/) ? citeOf(d, i.pi, "", i.pe).match(/ص ([\d-]+)/)[1] : ""))}</div>
+      <div class="row small"><a href="#/b/${i.book}/${i.pi + 1}${i.m != null ? "?mm=" + i.m : ""}">کتاب میں دیکھیں</a><button data-c="${i.id}">حوالہ نقل</button><button data-d="${i.id}" class="bad">نکال دیں</button></div></div>`; }).join("") || '<p class="muted">ذخیرۂ مطالعہ ابھی خالی ہے۔</p>'}</div>`;
   const byId = (x) => list.find(i => String(i.id) === x);
   app.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { const i = byId(b.dataset.c); copyCite(books[i.book], i.pi, i.text, i.pe); });
   app.querySelectorAll("[data-d]").forEach(b => b.onclick = () => { basket.save(basket.all().filter(i => String(i.id) !== b.dataset.d)); route(); });
