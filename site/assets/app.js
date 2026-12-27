@@ -64,14 +64,14 @@ function home() {
   <p class="muted">ہدایہ کی کتاب الطہارات اپنی شروح اور ردالمحتار کے ساتھ۔ کسی عبارت پر کلک کریں تو دوسری کتابوں میں اسی بحث کے مقامات سامنے آ جائیں گے۔</p>
   <div class="grid">${BOOKS.map(b => `<a class="card" href="#/b/${b.id}/1">
     <div class="t">${esc(b.title)}</div>
-    <div>${esc(b.author)} <span class="muted">(م ${urNum(b.death)}ھ)</span></div>
-    <div class="muted small">${esc(b.role)}<span class="badge">${urNum(b.count)} صفحات</span>${b.partial ? '<span class="badge">جاری</span>' : ""}</div></a>`).join("")}</div>`;
+    <div><span class="ar" style="font-size:18px">${esc(b.author)}</span> <span class="muted">(م ${urNum(b.death)}ھ)</span></div>
+    <div class="muted small"><span class="ar" style="font-size:16px">${esc(b.role)}</span><span class="badge">${urNum(b.count)} صفحات</span>${b.partial ? '<span class="badge">جاری</span>' : ""}</div></a>`).join("")}</div>`;
 }
 
 async function abwabPage() {
   document.title = "ابواب · خزانۃ الاحناف";
   app.innerHTML = `<h2>ابواب کا نقشہ</h2><p class="muted">ہر باب ہر کتاب میں کہاں ہے، یہ خودکار طریقے سے عنوانات ملا کر بنایا گیا ہے۔</p>
-  <table class="ab"><tr><th>باب</th>${BOOKS.map(b => `<th>${esc(b.title)}</th>`).join("")}</tr>
+  <table class="ab"><tr><th>باب</th>${BOOKS.map(b => `<th class="ar">${esc(b.title)}</th>`).join("")}</tr>
   ${ABWAB.map(a => `<tr><td>${esc(a.name)}</td>${BOOKS.map(b => { const x = a.at[b.id]; return `<td>${x ? `<a href="#/b/${b.id}/${x[1] + 1}">${esc(x[0])}</a>` : "—"}</td>`; }).join("")}</tr>`).join("")}</table>`;
 }
 
@@ -106,7 +106,7 @@ async function reader(id, n, q) {
   </div>
   <div class="reader ${mode === "ts" ? "scanmode" : mode === "s" ? "onlyscan" : ""}">
     <section class="textcol"><div class="page ptext" id="ptext">${pg.t.map((p, j) => `<p data-j="${j}" class="${/^\s*[\(\[«]?\s*(كتاب|باب|فصل)/.test(p) && p.length < 70 ? "h" : ""}">${hl(p, rx)}</p>`).join("") || '<p class="muted">اس صفحے پر متن نہیں۔</p>'}
-      <div class="pmeta"><span>${esc(meta.edition)} · اصل نسخے کا صفحہ ${urNum(pg.p)}</span>
+      <div class="pmeta"><span><span class="ar" style="font-size:16px">${esc(meta.edition)}</span> · اصل نسخے کا صفحہ ${urNum(pg.p)}</span>
       <span><a href="${meta.aljam3}" target="_blank" rel="noopener">الجامع پر ماخذ</a> · <a href="#" id="rep">غلطی بتائیں</a></span></div></div></section>
     ${mode !== "t" ? `<section class="scan" id="scan"><p class="muted">اصل صفحہ لوڈ ہو رہا ہے…</p></section>` : ""}
     <aside class="side" id="side"></aside>
@@ -152,7 +152,7 @@ function babPanel(id, idx) {
   const others = cur ? BOOKS.filter(b => b.id !== id && cur.at[b.id]) : [];
   const nk = `${id}/${idx + 1}`;
   $("#side").innerHTML = noteBox(nk) + `<h3>مشابہ مباحث</h3><div class="note">خودکار · کسی عبارت پر کلک کریں تو اس کے مشابہ مقامات یہاں آئیں گے</div>
-  ${cur ? `<div class="b"><b>باب: ${esc(cur.name)}</b></div>${others.map(b => `<div class="sitem"><a href="#/b/${b.id}/${cur.at[b.id][1] + 1}">${esc(b.title)}</a><div class="b ar">${esc(cur.at[b.id][0])}</div></div>`).join("") || '<p class="muted small">دوسری کتابوں میں یہ باب نہیں ملا۔</p>'}` : '<p class="muted small">اس صفحے کا باب طے نہیں ہو سکا۔</p>'}`;
+  ${cur ? `<div class="b"><b>باب: ${esc(cur.name)}</b></div>${others.map(b => `<div class="sitem"><a class="ar" style="font-size:17px" href="#/b/${b.id}/${cur.at[b.id][1] + 1}">${esc(b.title)}</a><div class="b ar">${esc(cur.at[b.id][0])}</div></div>`).join("") || '<p class="muted small">دوسری کتابوں میں یہ باب نہیں ملا۔</p>'}` : '<p class="muted small">اس صفحے کا باب طے نہیں ہو سکا۔</p>'}`;
 }
 
 async function similar(id, pi, j) {
@@ -208,7 +208,7 @@ async function search(qs, only) {
     count += hits.length; per.push([b, hits]);
     $("#st").textContent = `${urNum(count)} مقامات ملے`;
   }
-  res.innerHTML = per.filter(x => x[1].length).map(([b, hits]) => `<h3>${esc(b.title)} <span class="badge">${urNum(hits.length)}</span></h3>
+  res.innerHTML = per.filter(x => x[1].length).map(([b, hits]) => `<h3><span class="ar">${esc(b.title)}</span> <span class="badge">${urNum(hits.length)}</span></h3>
     ${hits.slice(0, 40).map(([i, t]) => { rx.lastIndex = 0; const m = rx.exec(t); const at = m ? Math.max(0, m.index - 90) : 0;
       return `<div class="hit"><a href="#/b/${b.id}/${i + 1}?h=${encodeURIComponent(qs)}">صفحہ ${urNum(i + 1)}</a><div class="snip">${at ? "… " : ""}${hl(t.slice(at, at + 260), rx)} …</div></div>`; }).join("")}
     ${hits.length > 40 ? `<p class="muted small">مزید ${urNum(hits.length - 40)} مقامات</p>` : ""}`).join("") || `<p class="muted">کچھ نہیں ملا۔</p>`;
