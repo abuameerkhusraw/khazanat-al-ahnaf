@@ -1,3 +1,4 @@
+@font-face{font-family:"KhLotus";src:local("AAA GoldenLotus"),local("AAA GoldenLotus Stg1_Ver1"),local("AAA Golden Lotus"),local("AAA_GoldenLotus");}
 @font-face{font-family:"JameelUI";src:url("jameel-ui.woff2") format("woff2");font-display:swap}
 :root,[data-theme=asasi]{--bg:#faf7f1;--card:#fffdf8;--ink:#2b2622;--muted:#7a7068;--line:#e6ddd0;--acc:#b5532f;--accbg:#f6e7de;--hl:#fbe9a8}
 [data-theme=sabz]{--bg:#f5f8f4;--card:#fdfefc;--ink:#1f2a22;--muted:#66756a;--line:#d9e4da;--acc:#1f6b45;--accbg:#e2efe6;--hl:#f3e7a0}
@@ -6,7 +7,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
 body{font-family:"JameelUI","Noto Nastaliq Urdu",serif;line-height:1.9;font-size:17px}
-.ar,.ptext,.hit .snip{font-family:"Amiri","Noto Naskh Arabic","Traditional Arabic",serif;line-height:2.1;font-size:20px}
+.ar,.ptext,.hit .snip{font-family:"KhLotus","Amiri","Noto Naskh Arabic","Traditional Arabic",serif;line-height:2.1;font-size:20px}
 a{color:var(--acc);text-decoration:none}
 button,input,textarea{font:inherit;color:inherit}
 .muted{color:var(--muted)}.small{font-size:14px}.center{text-align:center}
@@ -15,7 +16,7 @@ button,input,textarea{font:inherit;color:inherit}
 .logo{font-size:28px;color:var(--acc);font-weight:700}
 .tag{font-size:13px;color:var(--muted)}
 .qbox{flex:1;min-width:200px}
-.qbox input{width:100%;padding:6px 14px;border:1px solid var(--line);border-radius:22px;background:var(--bg);font-family:"Amiri",serif;font-size:18px}
+.qbox input{width:100%;padding:6px 14px;border:1px solid var(--line);border-radius:22px;background:var(--bg);font-family:"KhLotus","Amiri",serif;font-size:18px}
 .nav{display:flex;gap:16px;align-items:center}
 .nav a{color:var(--ink)}.nav a:hover{color:var(--acc)}
 .themes{position:relative}
@@ -28,7 +29,7 @@ h1,h2,h3{font-weight:700;margin:.2em 0 .5em}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:block;color:var(--ink)}
 .card:hover{border-color:var(--acc)}
-.card .t{font-family:"Amiri",serif;font-size:22px;font-weight:700;color:var(--acc)}
+.card .t{font-family:"KhLotus","Amiri",serif;font-size:22px;font-weight:700;color:var(--acc)}
 .badge{display:inline-block;font-size:13px;padding:0 8px;border-radius:10px;background:var(--accbg);color:var(--acc);margin-inline-start:6px}
 .reader{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px}
 .reader.scanmode{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 300px}
@@ -57,7 +58,7 @@ mark{background:var(--hl);color:inherit;border-radius:3px}
 .side .note{font-size:13px;color:var(--muted);margin-bottom:8px}
 .sitem{border-top:1px solid var(--line);padding:6px 0}
 .sitem .b{font-size:14px;color:var(--muted)}
-.sitem .x{font-family:"Amiri",serif;font-size:17px;line-height:1.9;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.sitem .x{font-family:"KhLotus","Amiri",serif;font-size:17px;line-height:1.9;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .sitem .bad{font-size:12px;color:var(--muted);background:none;border:0;cursor:pointer;padding:0}
 .hit{border-bottom:1px solid var(--line);padding:10px 0}
 .hit .snip{font-size:18px}
@@ -68,17 +69,17 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);co
 .row{display:flex;gap:10px}
 table.ab{border-collapse:collapse;width:100%;background:var(--card)}
 table.ab td,table.ab th{border:1px solid var(--line);padding:6px 10px;text-align:right;vertical-align:top}
-table.ab td a{font-family:"Amiri",serif}
+table.ab td a{font-family:"KhLotus","Amiri",serif}
 .inq input{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:0 8px;width:150px;font-size:16px}
 .notebox{width:100%;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:6px;margin-bottom:10px}
 .tmenu[hidden]{display:none}
 /* Urdu words in the Urdu font, Arabic words in Amiri */
 input::placeholder,textarea::placeholder{font-family:"JameelUI","Noto Nastaliq Urdu",serif}
 .notebox{font-family:"JameelUI","Noto Nastaliq Urdu",serif}
-html[lang=ar] body,html[lang=ar] input::placeholder,html[lang=ar] textarea::placeholder{font-family:"Amiri","Noto Naskh Arabic",serif}
-html[lang=ar] .notebox{font-family:"Amiri",serif}
-.lbtn{border:1px solid var(--line);background:var(--bg);border-radius:16px;padding:0 10px;cursor:pointer;font-family:"Amiri",serif}
-html[lang=ur] .lbtn{font-family:"Amiri",serif}
+html[lang=ar] body,html[lang=ar] input::placeholder,html[lang=ar] textarea::placeholder{font-family:"KhLotus","Amiri","Noto Naskh Arabic",serif}
+html[lang=ar] .notebox{font-family:"KhLotus","Amiri",serif}
+.lbtn{border:1px solid var(--line);background:var(--bg);border-radius:16px;padding:0 10px;cursor:pointer;font-family:"KhLotus","Amiri",serif}
+html[lang=ur] .lbtn{font-family:"KhLotus","Amiri",serif}
 .foot:empty{display:none}
 .mform{display:flex;gap:8px;margin:10px 0 18px}.mform input{flex:1;border:1px solid var(--line);border-radius:22px;padding:4px 14px;background:var(--card);font-size:20px}
 .mbook{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:14px;overflow:hidden}
