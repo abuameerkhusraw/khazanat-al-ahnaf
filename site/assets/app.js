@@ -167,7 +167,7 @@ async function maqamat(qs) {
     toc.forEach(([t, pi], i) => { const k = score(t); if (k) { const r = get(i); r.hk = Math.max(r.hk, k); } });
     d.pages.forEach((pg, pi) => pg.t.forEach(t => {
       if (score(t) < words.length) return;
-      const r = get(secOf(pi)); if (r.first < 0) { r.first = pi; r.snip = t; } r.n++;
+      const r = get(secOf(pi)); if (r.first < 0) { r.first = pi; r.snip = norm(t).includes(norm(r.head || "\u0000")) || norm(r.head).includes(norm(t)) ? "" : t; } r.n++;
     }));
     const list = Object.values(rows).filter(r => r.n || r.hk).sort((a, c) => (c.hk * 10 + Math.min(c.n, 9)) - (a.hk * 10 + Math.min(a.n, 9))).slice(0, 6);
     if (list.length) out.push([b, d, list]);
