@@ -117,6 +117,7 @@ def main():
         off = offs.most_common(1)[0][0] if offs else 0
         for x in out_pages: x["n"] = x["p"] + off
         meta = {k: b[k] for k in ("id", "title", "author", "death", "role", "edition", "aljam3", "jild")}
+        if b.get("sharh_of"): meta["sharh_of"] = b["sharh_of"]
         meta.update({"pdf": file_url("pdf", b), "txt": file_url("txt", b), "partial": open_end, "count": len(out_pages)})
         json.dump({"meta": meta, "toc": toc, "pages": out_pages}, open(os.path.join(OUT, b["id"] + ".json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
         books.append(dict(meta, toc_count=len(toc)))
@@ -152,6 +153,23 @@ def main():
             if hits: sim[ids[i]][f"{allp[i][1]}:{allp[i][2]}"] = hits
     for bid, m in sim.items():
         json.dump(m, open(os.path.join(OUT, "sim", bid + ".json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+
+    # matn -> shuruh: for each matn paragraph, the best place in each of its shuruh
+    os.makedirs(os.path.join(OUT, "shuruh"), exist_ok=True)
+    for m in {b["sharh_of"] for b in SRC["books"] if b.get("sharh_of")}:
+        sh = [b["id"] for b in SRC["books"] if b.get("sharh_of") == m]
+        mi = np.where(bookarr == m)[0]; res = {}
+        for s_id in sh:
+            si = np.where(bookarr == s_id)[0]
+            S = (X[mi] @ X[si].T).toarray()
+            best = S.argmax(axis=1)
+            for r, i in enumerate(mi):
+                sc = float(S[r, best[r]])
+                if sc >= 0.12:
+                    k = si[best[r]]
+                    res.setdefault(f"{allp[i][1]}:{allp[i][2]}", {})[s_id] = [allp[k][1], allp[k][2], round(sc, 2)]
+        json.dump(res, open(os.path.join(OUT, "shuruh", m + ".json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+        print("shuruh", m, len(res))
 
     json.dump(books, open(os.path.join(OUT, "books.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     json.dump(abwab, open(os.path.join(OUT, "abwab.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)

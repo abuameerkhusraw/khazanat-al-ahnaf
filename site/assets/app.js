@@ -55,6 +55,8 @@ async function route() {
     if (parts[0] === "abwab") return abwabPage();
     if (parts[0] === "about") return about();
     if (parts[0] === "notes") return notesPage();
+    if (parts[0] === "basket") return basketPage(q);
+    if (parts[0] === "sh") return shuruhView(parts[1], +parts[2], +parts[3]);
     if (parts[0] === "m") return maqamat(q.get("q") || "");
     home();
   } catch (e) { app.innerHTML = `<p class="center muted">یہ صفحہ نہیں کھل سکا۔</p>`; console.error(e); }
@@ -129,6 +131,7 @@ async function reader(id, n, q) {
   };
   $("#inq").onsubmit = (e) => { e.preventDefault(); const v = $("#inq input").value.trim(); if (v) location.hash = `#/s?q=${encodeURIComponent(v)}&b=${id}`; };
   babPanel(id, n - 1);
+  hookSelection(id, data, n - 1);
   if (mode !== "t") scan(meta, pg.p);
 }
 
@@ -195,7 +198,8 @@ function babPanel(id, idx) {
 async function similar(id, pi, j) {
   const side = $("#side");
   side.innerHTML = `<h3>مشابہ مباحث</h3><div class="note">خودکار · لوڈ ہو رہا ہے…</div>`;
-  const m = await sims(id);
+  const m = await sims(id), d0 = await book(id), sh = await shuruhPanelBits(id, pi, j);
+  const tools = `<div class="row small"><button id="ccite">حوالہ نقل</button><button id="cbask">باسکٹ میں ڈالیں</button><button id="cset">حوالے کا انداز</button></div>`;
   const hits = m[`${pi}:${j}`] || [];
   const rows = await Promise.all(hits.map(async ([bid, p, k, s]) => {
     const d = await book(bid); const b = BOOKS.find(x => x.id === bid);
@@ -203,10 +207,14 @@ async function similar(id, pi, j) {
       <div class="x">${esc((d.pages[p].t[k] || "").slice(0, 260))}</div>
       <button class="bad" data-r="${bid}|${p}|${k}">غلط ربط بتائیں</button></div>`;
   }));
-  side.innerHTML = `<h3>مشابہ مباحث</h3><div class="note">خودکار · عبارتوں کی لفظی مشابہت سے، نظرِ ثانی کے بغیر</div>
+  side.innerHTML = tools + sh + `<h3>مشابہ مباحث</h3><div class="note">خودکار · عبارتوں کی لفظی مشابہت سے، نظرِ ثانی کے بغیر</div>
     ${rows.join("") || '<p class="muted small">اس عبارت کے مشابہ مقامات نہیں ملے۔</p>'}
     <p><a href="#" id="back" class="small">باب کے مقامات دیکھیں</a></p>`;
   $("#back").onclick = (e) => { e.preventDefault(); babPanel(id, pi); };
+  const ptx = d0.pages[pi].t[j] || "";
+  $("#ccite").onclick = () => copyCite(d0, pi, ptx);
+  $("#cbask").onclick = () => addDialog(id, d0, pi, ptx);
+  $("#cset").onclick = citeSettings;
   side.querySelectorAll(".bad").forEach(b => b.onclick = async () => {
     const d = await book(id); report(d.meta, d.pages[pi], `غلط ربط: ${b.dataset.r}`);
   });
