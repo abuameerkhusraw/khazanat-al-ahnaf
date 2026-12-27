@@ -46,14 +46,14 @@ def split_pages(text, expected):
     return best[1], best[2]
 
 HEAD = re.compile(r"^\s*[\(\[«]?\s*(كتاب|باب|فصل|كتابُ|بابُ|فصلٌ)\b")
-def is_start(line, key): return len(line.strip()) < 40 and line.strip().replace("ُ", "").startswith(key)
-def is_end(line): return len(line.strip()) < 40 and re.match(r"^\s*[\(\[«]?\s*كتاب\s*الصلاة", line.replace("ُ", ""))
+def is_start(line, key): return len(line.strip()) < 60 and re.match(r"^\s*[\(\[«]?\s*" + re.escape(norm(key)), norm(line))
+def is_end(line): return len(line.strip()) < 60 and re.match(r"^\s*[\(\[«]?\s*كتاب\s*الصلاه", norm(line))
 
 def cut_taharah(pages, key):
     start = end = None
     for i, pg in enumerate(pages):
         lines = pg.split("\n")
-        if start is None and i > 3 and any(is_start(l, key) for l in lines):
+        if start is None and 3 < i < len(pages) * 0.8 and any(is_start(l, key) for l in lines):
             start = i
         elif start is not None and any(is_end(l) for l in lines):
             end = i; break
@@ -132,7 +132,7 @@ def main():
             i = a + r; row = S[r]
             row[bookarr == ids[i]] = 0
             top = np.argsort(-row)[:5]
-            hits = [[ids[k], allp[k][1], allp[k][2], round(float(row[k]), 2)] for k in top if row[k] >= 0.3]
+            hits = [[ids[k], allp[k][1], allp[k][2], round(float(row[k]), 2)] for k in top if row[k] >= 0.25]
             if hits: sim[ids[i]][f"{allp[i][1]}:{allp[i][2]}"] = hits
     for bid, m in sim.items():
         json.dump(m, open(os.path.join(OUT, "sim", bid + ".json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
