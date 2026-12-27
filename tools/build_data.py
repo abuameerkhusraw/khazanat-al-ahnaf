@@ -45,7 +45,7 @@ def split_pages(text, expected):
         return "chunks", [text[i:i + size] for i in range(0, len(text), size)]
     return best[1], best[2]
 
-HEAD = re.compile(r"^\s*[\(\[«]?\s*(كتاب|باب|فصل|كتابُ|بابُ|فصلٌ)\b")
+HEAD = re.compile(r"^\s*[\(\[«]?\s*(كتاب|باب|فصل|مطلب|كتابُ|بابُ|فصلٌ|مَطْلَبٌ)\b")
 def is_start(line, key): return len(line.strip()) < 60 and re.match(r"^\s*[\(\[«]?\s*" + re.escape(norm(key)), norm(line))
 def is_end(line): return len(line.strip()) < 60 and re.match(r"^\s*[\(\[«]?\s*كتاب\s*الصلاه", norm(line))
 
@@ -60,6 +60,16 @@ def cut_taharah(pages, key):
     if start is None:
         start = 0
     return start, (end if end is not None else len(pages)), end is None
+
+NUM = re.compile(r"^\s*[-\(\[]?\s*([0-9\u0660-\u0669\u06F0-\u06F9]{1,4})\s*[-\)\]]?\s*$")
+def printed_no(page):
+    lines = [l for l in page.split("\n") if l.strip()]
+    for l in lines[::-1][:3] + lines[:2]:
+        m = NUM.match(l)
+        if m:
+            t = m.group(1).translate(str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789"))
+            return int(t)
+    return None
 
 def paragraphs(page):
     blocks = [b.strip() for b in re.split(r"\n\s*\n", page) if b.strip()]
@@ -97,10 +107,12 @@ def main():
             paras = paragraphs(pages[i])
             heads = [p for p in paras if HEAD.match(p) and len(p) < 70]
             for h in heads: toc.append([h, len(out_pages)])
-            out_pages.append({"p": i + 1, "t": paras})
+            n = printed_no(pages[i])
+            paras = [x for x in paras if not NUM.match(x)]
+            out_pages.append({"p": i + 1, "n": n, "t": paras})
             for j, para in enumerate(paras):
                 if len(para) >= 80: allp.append((b["id"], len(out_pages) - 1, j, norm(para)))
-        meta = {k: b[k] for k in ("id", "title", "author", "death", "role", "edition", "aljam3")}
+        meta = {k: b[k] for k in ("id", "title", "author", "death", "role", "edition", "aljam3", "jild")}
         meta.update({"pdf": file_url("pdf", b), "txt": file_url("txt", b), "partial": open_end, "count": len(out_pages)})
         json.dump({"meta": meta, "toc": toc, "pages": out_pages}, open(os.path.join(OUT, b["id"] + ".json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
         books.append(dict(meta, toc_count=len(toc)))

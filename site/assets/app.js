@@ -11,6 +11,7 @@ const book = (id) => getJSON(`data/${id}.json`);
 const sims = (id) => getJSON(`data/sim/${id}.json`).catch(() => ({}));
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const urNum = (n) => String(n).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]);
+const jsLoc = (meta, pg) => `ج ${urNum(meta.jild || 1)} ص ${urNum(pg.n || pg.p)}`;
 
 // Arabic normalisation (same rules as the build script)
 const TASH = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
@@ -54,6 +55,7 @@ async function route() {
     if (parts[0] === "abwab") return abwabPage();
     if (parts[0] === "about") return about();
     if (parts[0] === "notes") return notesPage();
+    if (parts[0] === "m") return maqamat(q.get("q") || "");
     home();
   } catch (e) { app.innerHTML = `<p class="center muted">یہ صفحہ نہیں کھل سکا۔</p>`; console.error(e); }
 }
@@ -106,7 +108,7 @@ async function reader(id, n, q) {
   </div>
   <div class="reader ${mode === "ts" ? "scanmode" : mode === "s" ? "onlyscan" : ""}">
     <section class="textcol"><div class="page ptext" id="ptext">${pg.t.map((p, j) => `<p data-j="${j}" class="${/^\s*[\(\[«]?\s*(كتاب|باب|فصل)/.test(p) && p.length < 70 ? "h" : ""}">${hl(p, rx)}</p>`).join("") || '<p class="muted">اس صفحے پر متن نہیں۔</p>'}
-      <div class="pmeta"><span><span class="ar" style="font-size:16px">${esc(meta.edition)}</span> · اصل نسخے کا صفحہ ${urNum(pg.p)}</span>
+      <div class="pmeta"><span><span class="ar" style="font-size:16px">${esc(meta.edition)}</span> · ${jsLoc(meta, pg)}</span>
       <span><a href="${meta.aljam3}" target="_blank" rel="noopener">الجامع پر ماخذ</a> · <a href="#" id="rep">غلطی بتائیں</a></span></div></div></section>
     ${mode !== "t" ? `<section class="scan" id="scan"><p class="muted">اصل صفحہ لوڈ ہو رہا ہے…</p></section>` : ""}
     <aside class="side" id="side"></aside>
@@ -143,6 +145,40 @@ function notesPage() {
   app.innerHTML = `<h2>نشانات اور یادداشتیں</h2><p class="muted">یہ صرف آپ کے اسی براؤزر میں محفوظ ہیں۔</p>
   <h3>نشانات</h3>${bm.map(([k]) => `<div class="hit"><a href="#/b/${k}">${esc(title(k))} · صفحہ ${urNum(k.split("/")[1])}</a></div>`).join("") || '<p class="muted">کوئی نشان نہیں۔</p>'}
   <h3>یادداشتیں</h3>${nt.map(([k, v]) => `<div class="hit"><a href="#/b/${k}">${esc(title(k))} · صفحہ ${urNum(k.split("/")[1])}</a><div>${esc(v.text)}</div></div>`).join("") || '<p class="muted">کوئی یادداشت نہیں۔</p>'}`;
+}
+
+// مقامات: where a topic is discussed in each book (bab / fasl / matlab + jild and page)
+async function maqamat(qs) {
+  document.title = "مقامات · خزانۃ الاحناف";
+  app.innerHTML = `<h2>مقامات</h2><p class="muted">مسئلہ یا موضوع عربی میں لکھیں، ہر کتاب میں اس کے باب، فصل یا مطلب اور جلد و صفحہ سامنے آ جائیں گے۔</p>
+  <form id="mform" class="mform"><input id="mq" class="ar" value="${esc(qs)}" placeholder="مثلاً: مسح الخف، الماء المستعمل"><button class="pri">تلاش</button></form><div id="mres"></div>`;
+  $("#mform").onsubmit = (e) => { e.preventDefault(); const v = $("#mq").value.trim(); if (v) location.hash = `#/m?q=${encodeURIComponent(v)}`; };
+  const words = norm(qs).split(/\s+/).filter(w => w.length > 1);
+  if (!words.length) return;
+  const res = $("#mres"); res.innerHTML = `<p class="muted">کتابیں پڑھی جا رہی ہیں…</p>`;
+  const rxs = words.map(w => makeRx(w)), phrase = makeRx(qs);
+  const score = (t) => { let k = 0; for (const r of rxs) { r.lastIndex = 0; if (r.test(t)) k++; } return k; };
+  const out = [];
+  for (const b of BOOKS) {
+    const d = await book(b.id); const toc = d.toc;
+    const secOf = (pi) => { let s = -1; for (let i = 0; i < toc.length && toc[i][1] <= pi; i++) s = i; return s; };
+    const rows = {};
+    toc.forEach(([t, pi], i) => { const k = score(t); if (k) rows[i] = { i, head: t, pi, hk: k, n: 0, first: pi }; });
+    d.pages.forEach((pg, pi) => pg.t.forEach(t => {
+      if (score(t) < words.length) return;
+      const si = secOf(pi); const key = si < 0 ? "x" : si;
+      const r = rows[key] || (rows[key] = { i: si, head: si < 0 ? "" : toc[si][0], pi: si < 0 ? 0 : toc[si][1], hk: 0, n: 0, first: pi });
+      if (!r.n) r.first = pi; r.n++;
+    }));
+    const list = Object.values(rows).sort((a, c) => (c.hk * 10 + Math.min(c.n, 9)) - (a.hk * 10 + Math.min(a.n, 9))).slice(0, 6);
+    if (list.length) out.push([b, d, list]);
+  }
+  const hlx = (t) => { let h = esc(t); for (const r of rxs) { r.lastIndex = 0; h = h.replace(r, m => `<mark>${m}</mark>`); } return h; };
+  res.innerHTML = out.map(([b, d, list]) => `<section class="mbook"><div class="mhead"><b class="ar">${esc(b.title)}</b><div class="muted small ar">${esc(b.author)} (م ${urNum(b.death)}ھ)</div></div>
+    ${list.map(r => { const go = r.n ? r.first : r.pi; const pg = d.pages[go];
+      return `<a class="mrow" href="#/b/${b.id}/${go + 1}?h=${encodeURIComponent(qs)}"><span class="ar">${r.head ? hlx(r.head) : "—"}</span>
+      <span class="mloc">${jsLoc(d.meta, pg)}${r.n ? ` · ${urNum(r.n)} مقامات` : ""}</span></a>`; }).join("")}</section>`).join("")
+    || `<p class="muted">کچھ نہیں ملا۔</p>`;
 }
 
 // bab-level panel: the same bab in the other books
