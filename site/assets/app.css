@@ -69,3 +69,5 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);co
 table.ab{border-collapse:collapse;width:100%;background:var(--card)}
 table.ab td,table.ab th{border:1px solid var(--line);padding:6px 10px;text-align:right;vertical-align:top}
 table.ab td a{font-family:"Amiri",serif}
+.inq input{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:0 8px;width:150px;font-size:16px}
+.notebox{width:100%;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:6px;margin-bottom:10px}

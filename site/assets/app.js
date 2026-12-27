@@ -22,6 +22,9 @@ function makeRx(q) {
 }
 const hl = (text, rx) => rx ? esc(text).replace(rx, m => `<mark>${m}</mark>`) : esc(text);
 
+// bookmarks and notes, kept in this browser only (no login, no server)
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(k) || "{}"); } catch (e) { return {}; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+
 // themes
 $("#tbtn").onclick = () => { $("#tmenu").hidden = !$("#tmenu").hidden; };
 document.querySelectorAll("#tmenu button").forEach(b => {
@@ -47,9 +50,10 @@ async function route() {
   try {
     if (!parts.length) return home();
     if (parts[0] === "b") return reader(parts[1], +(parts[2] || 1), q);
-    if (parts[0] === "s") return search(q.get("q") || "");
+    if (parts[0] === "s") return search(q.get("q") || "", q.get("b"));
     if (parts[0] === "abwab") return abwabPage();
     if (parts[0] === "about") return about();
+    if (parts[0] === "notes") return notesPage();
     home();
   } catch (e) { app.innerHTML = `<p class="center muted">یہ صفحہ نہیں کھل سکا۔</p>`; console.error(e); }
 }
@@ -96,6 +100,8 @@ async function reader(id, n, q) {
     <a class="btn" href="${go(Math.max(1, n - 1))}">→ پچھلا</a>
     <span>صفحہ <input id="pn" type="number" min="1" max="${total}" value="${n}" style="width:70px"> / ${urNum(total)}</span>
     <a class="btn" href="${go(Math.min(total, n + 1))}">اگلا ←</a>
+    <button class="btn" id="bm">${store.get("bookmarks")[`${id}/${n}`] ? "★ نشان لگا ہے" : "☆ نشان لگائیں"}</button>
+    <form id="inq" class="inq"><input placeholder="اس کتاب میں تلاش" class="ar"></form>
     <span class="seg">${Object.entries(MODES).map(([k, v]) => `<button data-m="${k}" class="${k === mode ? "on" : ""}">${v}</button>`).join("")}</span>
   </div>
   <div class="reader ${mode === "ts" ? "scanmode" : mode === "s" ? "onlyscan" : ""}">
@@ -114,8 +120,29 @@ async function reader(id, n, q) {
     document.querySelectorAll("#ptext p.sel").forEach(x => x.classList.remove("sel"));
     p.classList.add("sel"); similar(id, n - 1, +p.dataset.j);
   });
+  $("#bm").onclick = () => {
+    const b = store.get("bookmarks"), k = `${id}/${n}`;
+    if (b[k]) delete b[k]; else b[k] = { title: meta.title, page: n, at: Date.now() };
+    store.set("bookmarks", b); $("#bm").textContent = b[k] ? "★ نشان لگا ہے" : "☆ نشان لگائیں";
+  };
+  $("#inq").onsubmit = (e) => { e.preventDefault(); const v = $("#inq input").value.trim(); if (v) location.hash = `#/s?q=${encodeURIComponent(v)}&b=${id}`; };
   babPanel(id, n - 1);
   if (mode !== "t") scan(meta, pg.p);
+}
+
+function noteBox(k) {
+  setTimeout(() => { const t = $("#note"); if (t) t.onchange = () => { const n = store.get("notes"); if (t.value.trim()) n[k] = { text: t.value, at: Date.now() }; else delete n[k]; store.set("notes", n); }; });
+  return `<h3>میری یادداشت</h3><textarea id="note" rows="3" class="notebox" placeholder="اس صفحے پر اپنی یادداشت لکھیں">${esc((store.get("notes")[k] || {}).text || "")}</textarea>`;
+}
+
+function notesPage() {
+  document.title = "یادداشتیں · خزانۃ الاحناف";
+  const bm = Object.entries(store.get("bookmarks")).sort((a, b) => b[1].at - a[1].at);
+  const nt = Object.entries(store.get("notes")).sort((a, b) => b[1].at - a[1].at);
+  const title = (k) => { const b = BOOKS.find(x => x.id === k.split("/")[0]); return b ? b.title : k; };
+  app.innerHTML = `<h2>نشانات اور یادداشتیں</h2><p class="muted">یہ صرف آپ کے اسی براؤزر میں محفوظ ہیں۔</p>
+  <h3>نشانات</h3>${bm.map(([k]) => `<div class="hit"><a href="#/b/${k}">${esc(title(k))} · صفحہ ${urNum(k.split("/")[1])}</a></div>`).join("") || '<p class="muted">کوئی نشان نہیں۔</p>'}
+  <h3>یادداشتیں</h3>${nt.map(([k, v]) => `<div class="hit"><a href="#/b/${k}">${esc(title(k))} · صفحہ ${urNum(k.split("/")[1])}</a><div>${esc(v.text)}</div></div>`).join("") || '<p class="muted">کوئی یادداشت نہیں۔</p>'}`;
 }
 
 // bab-level panel: the same bab in the other books
@@ -123,7 +150,8 @@ function babPanel(id, idx) {
   let cur = null;
   for (const a of ABWAB) { const x = a.at[id]; if (x && x[1] <= idx && (!cur || x[1] > cur.at[id][1])) cur = a; }
   const others = cur ? BOOKS.filter(b => b.id !== id && cur.at[b.id]) : [];
-  $("#side").innerHTML = `<h3>مشابہ مباحث</h3><div class="note">خودکار · کسی عبارت پر کلک کریں تو اس کے مشابہ مقامات یہاں آئیں گے</div>
+  const nk = `${id}/${idx + 1}`;
+  $("#side").innerHTML = noteBox(nk) + `<h3>مشابہ مباحث</h3><div class="note">خودکار · کسی عبارت پر کلک کریں تو اس کے مشابہ مقامات یہاں آئیں گے</div>
   ${cur ? `<div class="b"><b>باب: ${esc(cur.name)}</b></div>${others.map(b => `<div class="sitem"><a href="#/b/${b.id}/${cur.at[b.id][1] + 1}">${esc(b.title)}</a><div class="b ar">${esc(cur.at[b.id][0])}</div></div>`).join("") || '<p class="muted small">دوسری کتابوں میں یہ باب نہیں ملا۔</p>'}` : '<p class="muted small">اس صفحے کا باب طے نہیں ہو سکا۔</p>'}`;
 }
 
@@ -166,14 +194,15 @@ async function scan(meta, pageNo) {
   } catch (e) { console.warn(e); delete pdfDocs[meta.id]; fail(); }
 }
 
-async function search(qs) {
+async function search(qs, only) {
   $("#q").value = qs;
   document.title = `تلاش: ${qs} · خزانۃ الاحناف`;
   const rx = makeRx(qs);
   if (!rx || norm(qs).trim().length < 2) { app.innerHTML = `<p class="muted">کم از کم دو حرف لکھیں۔</p>`; return; }
-  app.innerHTML = `<h2>تلاش: <span class="ar">${esc(qs)}</span></h2><p class="muted" id="st">کتابیں پڑھی جا رہی ہیں…</p><div id="res"></div>`;
+  const ob = only && BOOKS.find(x => x.id === only);
+  app.innerHTML = `<h2>تلاش: <span class="ar">${esc(qs)}</span>${ob ? ` <span class="badge">${esc(ob.title)}</span> <a class="small" href="#/s?q=${encodeURIComponent(qs)}">سب کتب میں</a>` : ""}</h2><p class="muted" id="st">کتابیں پڑھی جا رہی ہیں…</p><div id="res"></div>`;
   const res = $("#res"); let count = 0; const per = [];
-  for (const b of BOOKS) {
+  for (const b of BOOKS.filter(x => !only || x.id === only)) {
     const d = await book(b.id); const hits = [];
     d.pages.forEach((pg, i) => pg.t.forEach(t => { rx.lastIndex = 0; if (rx.test(t)) hits.push([i, t]); }));
     count += hits.length; per.push([b, hits]);
