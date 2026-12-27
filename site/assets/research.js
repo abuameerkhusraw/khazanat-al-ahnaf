@@ -25,7 +25,7 @@ function maslaLoc(d, m) {
 
 // ---------- citation ----------
 const CITE_FMTS = {
-  saylani: { name: "سیلانی انداز", tpl: "\"{عبارت}\". ({کتاب}، ج {جلد}، ص {صفحہ}، مطبوعہ {ناشر})" },
+  saylani: { name: "سیلانی انداز", tpl: "{مصنف} (المتوفی: {وفات}ھ) فرماتے ہیں: \"{عبارت}\". ترجمہ: ... ({کتاب}، ج {جلد}، ص {صفحہ}، مطبوعہ {ناشر})" },
   arabi: { name: "عربی تحقیقی انداز", tpl: "\"{عبارت}\" ({مصنف}، {کتاب}، {ناشر}، {جلد}/{صفحہ})" },
   short: { name: "مختصر", tpl: "{کتاب}، ج {جلد}، ص {صفحہ}" },
   custom: { name: "اپنا انداز", tpl: "" },
@@ -36,7 +36,7 @@ function headingAt(d, pi) { let h = ""; for (const [t, i] of d.toc) { if (i <= p
 function citeOf(d, pi, text, pe) {
   const m = d.meta, pg = d.pages[pi], pz = d.pages[pe == null ? pi : pe];
   const sa = pg.n || pg.p, sb = pz.n || pz.p;
-  const v = { "عبارت": text.trim(), "کتاب": m.title, "مصنف": m.author, "جلد": m.jild || 1, "صفحہ": sb !== sa ? `${sa}-${sb}` : sa, "ناشر": m.edition, "باب": headingAt(d, pi) };
+  const v = { "عبارت": text.trim(), "کتاب": m.title, "مصنف": m.author, "جلد": m.jild || 1, "صفحہ": sb !== sa ? `${sa}-${sb}` : sa, "ناشر": m.edition, "باب": headingAt(d, pi), "وفات": m.death || "" };
   return citeTpl(citeFmt()).replace(/\{([^}]+)\}/g, (x, k) => k in v ? v[k] : x);
 }
 function toast(msg) {
@@ -53,7 +53,7 @@ function citeSettings() {
   dlg.innerHTML = `<h3>حوالے کا انداز</h3>
     ${Object.entries(CITE_FMTS).map(([k, x]) => `<label class="opt"><input type="radio" name="cf" value="${k}" ${k === f ? "checked" : ""}> ${x.name}${x.tpl ? `<div class="ar small muted">${esc(x.tpl)}</div>` : ""}</label>`).join("")}
     <textarea id="ctpl" class="ar" rows="3">${esc(localStorage.getItem("citetpl") || CITE_FMTS.saylani.tpl)}</textarea>
-    <p class="small muted">اپنے انداز میں یہ خانے لکھ سکتے ہیں: {عبارت} {کتاب} {مصنف} {جلد} {صفحہ} {ناشر} {باب}</p>
+    <p class="small muted">اپنے انداز میں یہ خانے لکھ سکتے ہیں: {عبارت} {کتاب} {مصنف} {وفات} {جلد} {صفحہ} {ناشر} {باب}</p>
     <div class="row"><button class="pri" id="cok">محفوظ کریں</button><button id="cno">بند کریں</button></div>`;
   document.body.appendChild(dlg); LANG === "ar" && translate(dlg); dlg.showModal();
   $("#cok", dlg).onclick = () => {
