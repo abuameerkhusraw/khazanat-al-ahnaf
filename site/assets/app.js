@@ -56,7 +56,7 @@ async function route() {
     if (parts[0] === "about") return about();
     if (parts[0] === "notes") return notesPage();
     if (parts[0] === "basket") return basketPage(q);
-    if (parts[0] === "sh") return shuruhView(parts[1], +parts[2], +parts[3]);
+    if (parts[0] === "sh") return shuruhView(parts[1], +parts[2]);
     if (parts[0] === "m") return maqamat(q.get("q") || "");
     home();
   } catch (e) { app.innerHTML = `<p class="center muted">یہ صفحہ نہیں کھل سکا۔</p>`; console.error(e); }
@@ -109,7 +109,7 @@ async function reader(id, n, q) {
     <span class="seg">${Object.entries(MODES).map(([k, v]) => `<button data-m="${k}" class="${k === mode ? "on" : ""}">${v}</button>`).join("")}</span>
   </div>
   <div class="reader ${mode === "ts" ? "scanmode" : mode === "s" ? "onlyscan" : ""}">
-    <section class="textcol"><div class="page ptext" id="ptext">${pg.t.map((p, j) => `<p data-j="${j}" class="${/^\s*[\(\[«]?\s*(كتاب|باب|فصل)/.test(p) && p.length < 70 ? "h" : ""}">${hl(p, rx)}</p>`).join("") || '<p class="muted">اس صفحے پر متن نہیں۔</p>'}
+    <section class="textcol"><div class="page ptext" id="ptext">${pg.t.map((p, j) => `<p data-j="${j}" data-m="${pg.m ? pg.m[j] : j}" class="${/^\s*[\(\[«]?\s*(كتاب|باب|فصل|مطلب)/.test(p) && p.length < 70 ? "h" : ""} ${pg.m && data.ms[pg.m[j]] && data.ms[pg.m[j]][0] === n - 1 && data.ms[pg.m[j]][1] === j ? "m0" : ""}">${hl(p, rx)}</p>`).join("") || '<p class="muted">اس صفحے پر متن نہیں۔</p>'}
       <div class="pmeta"><span><span class="ar" style="font-size:16px">${esc(meta.edition)}</span> · ${jsLoc(meta, pg)}</span>
       <span><a href="${meta.aljam3}" target="_blank" rel="noopener">الجامع پر ماخذ</a> · <a href="#" id="rep">غلطی بتائیں</a></span></div></div></section>
     ${mode !== "t" ? `<section class="scan" id="scan"><p class="muted">اصل صفحہ لوڈ ہو رہا ہے…</p></section>` : ""}
@@ -120,10 +120,13 @@ async function reader(id, n, q) {
   $("#pn").onchange = (e) => { location.hash = go(e.target.value); };
   document.querySelectorAll(".seg button").forEach(b => b.onclick = () => { localStorage.setItem("mode", b.dataset.m); location.hash = `#/b/${id}/${n}?m=${b.dataset.m}`; });
   $("#rep").onclick = (e) => { e.preventDefault(); report(meta, pg, ""); };
-  document.querySelectorAll("#ptext p[data-j]").forEach(p => p.onclick = () => {
+  const pick = (m) => {
     document.querySelectorAll("#ptext p.sel").forEach(x => x.classList.remove("sel"));
-    p.classList.add("sel"); similar(id, n - 1, +p.dataset.j);
-  });
+    document.querySelectorAll(`#ptext p[data-m="${m}"]`).forEach(x => x.classList.add("sel"));
+    similar(id, m);
+  };
+  document.querySelectorAll("#ptext p[data-j]").forEach(p => p.onclick = () => { if (!String(getSelection() || "").trim()) pick(+p.dataset.m); });
+  if (q.get("mm")) { pick(+q.get("mm")); const f = $(`#ptext p[data-m="${q.get("mm")}"]`); if (f) f.scrollIntoView({ block: "center" }); }
   $("#bm").onclick = () => {
     const b = store.get("bookmarks"), k = `${id}/${n}`;
     if (b[k]) delete b[k]; else b[k] = { title: meta.title, page: n, at: Date.now() };
@@ -195,32 +198,32 @@ function babPanel(id, idx) {
   ${cur ? `<div class="b"><b>باب: ${esc(cur.name)}</b></div>${others.map(b => `<div class="sitem"><a class="ar" style="font-size:17px" href="#/b/${b.id}/${cur.at[b.id][1] + 1}">${esc(b.title)}</a><div class="b ar">${esc(cur.at[b.id][0])}</div></div>`).join("") || '<p class="muted small">دوسری کتابوں میں یہ باب نہیں ملا۔</p>'}` : '<p class="muted small">اس صفحے کا باب طے نہیں ہو سکا۔</p>'}`;
 }
 
-async function similar(id, pi, j) {
+async function similar(id, m) {
   const side = $("#side");
   side.innerHTML = `<h3>مشابہ مباحث</h3><div class="note">خودکار · لوڈ ہو رہا ہے…</div>`;
-  const m = await sims(id), d0 = await book(id), sh = await shuruhPanelBits(id, pi, j);
-  const tools = `<div class="row small"><button id="ccite">حوالہ نقل</button><button id="cbask">باسکٹ میں ڈالیں</button><button id="cset">حوالے کا انداز</button></div>`;
-  const hits = m[`${pi}:${j}`] || [];
-  const rows = await Promise.all(hits.map(async ([bid, p, k, s]) => {
-    const d = await book(bid); const b = BOOKS.find(x => x.id === bid);
-    return `<div class="sitem"><a href="#/b/${bid}/${p + 1}">${esc(b ? b.title : bid)} · صفحہ ${urNum(p + 1)}</a>
-      <div class="x">${esc((d.pages[p].t[k] || "").slice(0, 260))}</div>
-      <button class="bad" data-r="${bid}|${p}|${k}">غلط ربط بتائیں</button></div>`;
+  const sm = await sims(id), d0 = await book(id), sh = await shuruhPanelBits(id, m);
+  const ps = maslaParas(d0, m), whole = ps.map(x => x[2]).join(" ");
+  const tools = `<div class="mbox"><b>یہ مسئلہ</b> <span class="small muted">${maslaLoc(d0, m)} · ${urNum(ps.length)} پیراگراف${ps.length && ps[ps.length - 1][0] !== ps[0][0] ? " · اگلے صفحے تک جاری" : ""}</span>
+    <div class="row small"><button id="ccite">حوالہ نقل</button><button id="cbask">ذخیرۂ مطالعہ میں ڈالیں</button><button id="cset">حوالے کا انداز</button></div></div>`;
+  const hits = sm[String(m)] || [];
+  const rows = await Promise.all(hits.map(async ([bid, mm, s]) => {
+    const d = await book(bid); const b = BOOKS.find(x => x.id === bid); if (!d.ms || !d.ms[mm]) return "";
+    return `<div class="sitem"><a href="#/b/${bid}/${d.ms[mm][0] + 1}?mm=${mm}">${esc(b ? b.title : bid)} · ${maslaLoc(d, mm)}</a>
+      <div class="x">${esc(maslaText(d, mm).slice(0, 300))}…</div>
+      <button class="bad" data-r="${bid}|${mm}">غلط ربط بتائیں</button></div>`;
   }));
-  side.innerHTML = tools + sh + `<h3>مشابہ مباحث</h3><div class="note">خودکار · عبارتوں کی لفظی مشابہت سے، نظرِ ثانی کے بغیر</div>
-    ${rows.join("") || '<p class="muted small">اس عبارت کے مشابہ مقامات نہیں ملے۔</p>'}
+  side.innerHTML = tools + sh + `<h3>مشابہ مباحث</h3><div class="note">خودکار · مسئلہ بہ مسئلہ لفظی مشابہت سے، نظرِ ثانی کے بغیر</div>
+    ${rows.join("") || '<p class="muted small">اس مسئلے کے مشابہ مقامات نہیں ملے۔</p>'}
     <p><a href="#" id="back" class="small">باب کے مقامات دیکھیں</a></p>`;
-  $("#back").onclick = (e) => { e.preventDefault(); babPanel(id, pi); };
-  const ptx = d0.pages[pi].t[j] || "";
-  $("#ccite").onclick = () => copyCite(d0, pi, ptx);
-  $("#cbask").onclick = () => addDialog(id, d0, pi, ptx);
+  translate && LANG === "ar" && translate(side);
+  $("#back").onclick = (e) => { e.preventDefault(); babPanel(id, ps.length ? ps[0][0] : 0); };
+  const pa = ps.length ? ps[0][0] : 0, pz = ps.length ? ps[ps.length - 1][0] : 0;
+  $("#ccite").onclick = () => copyCite(d0, pa, whole, pz);
+  $("#cbask").onclick = () => addDialog(id, d0, pa, whole, pz);
   $("#cset").onclick = citeSettings;
-  side.querySelectorAll(".bad").forEach(b => b.onclick = async () => {
-    const d = await book(id); report(d.meta, d.pages[pi], `غلط ربط: ${b.dataset.r}`);
-  });
+  side.querySelectorAll(".bad").forEach(b => b.onclick = () => report(d0.meta, d0.pages[pa], `غلط ربط: ${b.dataset.r}`));
 }
 
-// scan view with pdf.js (range requests, only the needed page is fetched)
 let pdfjs = null; const pdfDocs = {};
 async function scan(meta, pageNo) {
   const box = $("#scan");

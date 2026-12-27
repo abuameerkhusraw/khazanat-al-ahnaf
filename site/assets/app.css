@@ -61,7 +61,7 @@ mark{background:var(--hl);color:inherit;border-radius:3px}
 .sitem .bad{font-size:12px;color:var(--muted);background:none;border:0;cursor:pointer;padding:0}
 .hit{border-bottom:1px solid var(--line);padding:10px 0}
 .hit .snip{font-size:18px}
-.foot{text-align:center;color:var(--muted);font-size:13px;padding:24px;border-top:1px solid var(--line);margin-top:30px}
+.foot{text-align:center;color:var(--muted);font-size:17px;padding:24px;border-top:1px solid var(--line);margin-top:30px}
 dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);max-width:520px;width:92%}
 .rep label{display:block;margin:8px 0}
 .rep textarea{width:100%;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:6px}
@@ -99,3 +99,4 @@ html[lang=ur] .lbtn{font-family:"Amiri",serif}
 .shh{padding:8px 12px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:2px}.shh b{color:var(--acc);font-size:20px}
 .shp{max-height:72vh;overflow:auto;padding:8px 14px;font-size:19px;line-height:1.9}.shp p.sel{background:var(--accbg);border-right:3px solid var(--acc);padding-right:8px}
 @media print{header,.bar,.row,.chips,footer{display:none!important}.bitem{break-inside:avoid;border:0;border-bottom:1px solid #999}}
+.ptext p.m0{border-top:1px dashed var(--line);padding-top:10px;margin-top:14px}.ptext p.sel{background:var(--accbg)}.mbox{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:6px 0}
