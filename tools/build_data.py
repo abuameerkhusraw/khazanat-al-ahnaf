@@ -112,6 +112,10 @@ def main():
             out_pages.append({"p": i + 1, "n": n, "t": paras})
             for j, para in enumerate(paras):
                 if len(para) >= 80: allp.append((b["id"], len(out_pages) - 1, j, norm(para)))
+        from collections import Counter
+        offs = Counter(x["n"] - x["p"] for x in out_pages if x["n"])
+        off = offs.most_common(1)[0][0] if offs else 0
+        for x in out_pages: x["n"] = x["p"] + off
         meta = {k: b[k] for k in ("id", "title", "author", "death", "role", "edition", "aljam3", "jild")}
         meta.update({"pdf": file_url("pdf", b), "txt": file_url("txt", b), "partial": open_end, "count": len(out_pages)})
         json.dump({"meta": meta, "toc": toc, "pages": out_pages}, open(os.path.join(OUT, b["id"] + ".json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
