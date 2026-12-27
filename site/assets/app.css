@@ -85,3 +85,4 @@ html[lang=ur] .lbtn{font-family:"Amiri",serif}
 .mhead{padding:10px 16px;border-bottom:1px solid var(--line);background:var(--accbg)}.mhead b{font-size:21px;color:var(--acc)}
 .mrow{display:flex;justify-content:space-between;gap:12px;padding:8px 16px;border-top:1px solid var(--line);color:var(--ink)}.mrow:first-of-type{border-top:0}
 .mrow:hover{background:var(--accbg)}.mrow .ar{font-size:19px}.mloc{white-space:nowrap;color:var(--muted);font-size:15px}
+.mtx{display:flex;flex-direction:column;gap:2px}.mrow .mh{font-weight:bold}.mrow .msn{font-size:17px;color:var(--muted)}.mrow mark{background:none;color:var(--acc);font-weight:bold}

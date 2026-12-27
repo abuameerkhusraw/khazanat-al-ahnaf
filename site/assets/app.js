@@ -162,22 +162,23 @@ async function maqamat(qs) {
   for (const b of BOOKS) {
     const d = await book(b.id); const toc = d.toc;
     const secOf = (pi) => { let s = -1; for (let i = 0; i < toc.length && toc[i][1] <= pi; i++) s = i; return s; };
-    const rows = {};
-    toc.forEach(([t, pi], i) => { const k = score(t); if (k) rows[i] = { i, head: t, pi, hk: k, n: 0, first: pi }; });
+    const rows = {}; const keyOf = (si) => si < 0 ? "—" : norm(toc[si][0]).replace(/[^\u0621-\u064A ]/g, "").trim();
+    const get = (si) => { const k = keyOf(si); return rows[k] || (rows[k] = { head: si < 0 ? "" : toc[si][0], pi: si < 0 ? 0 : toc[si][1], hk: 0, n: 0, first: -1, snip: "" }); };
+    toc.forEach(([t, pi], i) => { const k = score(t); if (k) { const r = get(i); r.hk = Math.max(r.hk, k); } });
     d.pages.forEach((pg, pi) => pg.t.forEach(t => {
       if (score(t) < words.length) return;
-      const si = secOf(pi); const key = si < 0 ? "x" : si;
-      const r = rows[key] || (rows[key] = { i: si, head: si < 0 ? "" : toc[si][0], pi: si < 0 ? 0 : toc[si][1], hk: 0, n: 0, first: pi });
-      if (!r.n) r.first = pi; r.n++;
+      const r = get(secOf(pi)); if (r.first < 0) { r.first = pi; r.snip = t; } r.n++;
     }));
-    const list = Object.values(rows).sort((a, c) => (c.hk * 10 + Math.min(c.n, 9)) - (a.hk * 10 + Math.min(a.n, 9))).slice(0, 6);
+    const list = Object.values(rows).filter(r => r.n || r.hk).sort((a, c) => (c.hk * 10 + Math.min(c.n, 9)) - (a.hk * 10 + Math.min(a.n, 9))).slice(0, 6);
     if (list.length) out.push([b, d, list]);
   }
+  const cut = (t) => { rxs[0].lastIndex = 0; const m = rxs[0].exec(t); const i = m ? Math.max(0, m.index - 60) : 0; return (i ? "… " : "") + t.slice(i, i + 170) + (t.length > i + 170 ? " …" : ""); };
+  const dth = LANG === "ar" ? "ت" : "م";
   const hlx = (t) => { let h = esc(t); for (const r of rxs) { r.lastIndex = 0; h = h.replace(r, m => `<mark>${m}</mark>`); } return h; };
-  res.innerHTML = out.map(([b, d, list]) => `<section class="mbook"><div class="mhead"><b class="ar">${esc(b.title)}</b><div class="muted small ar">${esc(b.author)} (م ${urNum(b.death)}ھ)</div></div>
+  res.innerHTML = out.map(([b, d, list]) => `<section class="mbook"><div class="mhead"><b class="ar">${esc(b.title)}</b><div class="muted small ar">${esc(b.author)} (${dth} ${urNum(b.death)}ھ)</div></div>
     ${list.map(r => { const go = r.n ? r.first : r.pi; const pg = d.pages[go];
-      return `<a class="mrow" href="#/b/${b.id}/${go + 1}?h=${encodeURIComponent(qs)}"><span class="ar">${r.head ? hlx(r.head) : "—"}</span>
-      <span class="mloc">${jsLoc(d.meta, pg)}${r.n ? ` · ${urNum(r.n)} مقامات` : ""}</span></a>`; }).join("")}</section>`).join("")
+      return `<a class="mrow" href="#/b/${b.id}/${go + 1}?h=${encodeURIComponent(qs)}"><span class="mtx"><span class="ar mh">${r.head ? hlx(r.head) : "—"}</span>${r.snip ? `<span class="ar msn">${hlx(cut(r.snip))}</span>` : ""}</span>
+      <span class="mloc">${jsLoc(d.meta, pg)}${r.n > 1 ? ` · ${urNum(r.n)} جگہ` : ""}</span></a>`; }).join("")}</section>`).join("")
     || `<p class="muted">کچھ نہیں ملا۔</p>`;
 }
 
