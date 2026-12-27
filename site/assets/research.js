@@ -11,6 +11,10 @@ function maslaParas(d, m) {
   }
   return out;
 }
+function locOf(d, ps) {
+  if (!ps.length) return ""; const a = d.pages[ps[0][0]], b = d.pages[ps[ps.length - 1][0]], na = a.n || a.p, nb = b.n || b.p;
+  return `ج ${urNum(d.meta.jild || 1)} ص ${urNum(na)}${nb !== na ? "–" + urNum(nb) : ""}`;
+}
 const maslaText = (d, m) => maslaParas(d, m).map(x => x[2]).join(" ");
 function maslaLoc(d, m) {
   const ps = maslaParas(d, m); if (!ps.length) return "";
@@ -160,8 +164,9 @@ async function shuruhView(id, m) {
   const d = await book(id), idx = await shuruhIdx(id), hit = idx[String(m)] || {};
   document.title = `شروح · ${d.meta.title} · خزانۃ الاحناف`;
   const col = async (bid, mm, isMatn) => {
-    const b = await book(bid), ps = maslaParas(b, mm);
-    return `<section class="shcol"><div class="shh"><b class="ar">${esc(b.meta.title)}</b><span class="small muted">${isMatn ? "متن" : esc(b.meta.author)} · ${maslaLoc(b, mm)}</span>
+    const b = await book(bid); let ps = maslaParas(b, mm);
+    if (!isMatn && ps.map(x => x[2]).join(" ").length < 300 && b.ms[mm + 1]) ps = ps.concat(maslaParas(b, mm + 1));
+    return `<section class="shcol"><div class="shh"><b class="ar">${esc(b.meta.title)}</b><span class="small muted">${isMatn ? "متن" : esc(b.meta.author)} · ${locOf(b, ps)}</span>
       <a class="small" href="#/b/${bid}/${ps[0][0] + 1}?mm=${mm}">کتاب میں کھولیں</a></div>
       <div class="ptext shp">${ps.map(x => `<p>${esc(x[2])}</p>`).join("")}</div></section>`;
   };
