@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ur" dir="rtl" data-theme="asasi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>خزانۃ الاحناف</title>
+<meta name="description" content="اہلِ سنت و جماعت کی حنفی کتب کا مفت مکتبہ">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("theme")||"asasi"}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#/"><span class="logo">خزانۃ الاحناف</span><span class="tag">اہلِ سنت و جماعت کی حنفی کتب کا مفت مکتبہ</span></a>
+  <form class="qbox" id="qform"><input id="q" type="search" placeholder="کتابوں میں تلاش کریں…" autocomplete="off"></form>
+  <nav class="nav"><a href="#/">کتب</a><a href="#/abwab">ابواب</a><a href="#/about">تعارف</a>
+    <div class="themes"><button id="tbtn" aria-label="رنگ منتخب کریں" title="رنگ منتخب کریں">◐</button>
+      <div class="tmenu" id="tmenu" hidden>
+        <button data-t="asasi">بنیادی</button><button data-t="sabz">سبز</button><button data-t="kaghazi">کاغذی</button><button data-t="raat">رات</button>
+      </div></div></nav>
+</header>
+<main id="app"><p class="muted center">لوڈ ہو رہا ہے…</p></main>
+<footer class="foot">خزانۃ الاحناف · متن خودکار طریقے سے حاصل کیا گیا ہے، نظرِ ثانی باقی ہے · ہر صفحے پر ماخذ کا ربط موجود ہے</footer>
+<dialog id="report"><form method="dialog" class="rep">
+  <h3>غلطی بتائیں</h3>
+  <p class="muted" id="repwhere"></p>
+  <label>غلط عبارت<textarea id="repold" rows="2" class="ar"></textarea></label>
+  <label>درست عبارت<textarea id="repnew" rows="2" class="ar"></textarea></label>
+  <div class="row"><button value="send" id="repsend" class="pri">بھیجیں</button><button value="cancel">بند کریں</button></div>
+  <p class="muted small" id="repnote"></p>
+</form></dialog>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+name: Deploy site
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Build data"]
+    types: [completed]
+  push:
+    branches: [main]
+    paths: ["site/**", "fonts-src/**", ".github/workflows/pages.yml"]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency: { group: pages, cancel-in-progress: true }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Subset Urdu UI font
+        run: |
+          pip install fonttools brotli
+          python - <<'PY'
+          import re, glob
+          chars = set()
+          for f in glob.glob("site/*.html") + glob.glob("site/assets/*.js"):
+              chars |= set(re.findall(r"[\u0600-\u06FF\u0750-\u077F\uFB50-\uFEFF]", open(f, encoding="utf-8").read()))
+          open("ui-chars.txt", "w", encoding="utf-8").write("".join(sorted(chars)) + " 0123456789۰۱۲۳۴۵۶۷۸۹،؟")
+          PY
+          pyftsubset fonts-src/JameelNooriNastaleeq.ttf --text-file=ui-chars.txt --layout-features='*' --flavor=woff2 --output-file=site/assets/jameel-ui.woff2
+          ls -la site/assets
+      - run: mkdir -p _site && cp -r site/* _site/ && cp -r data _site/data
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: _site }
+      - id: d
+        uses: actions/deploy-pages@v4

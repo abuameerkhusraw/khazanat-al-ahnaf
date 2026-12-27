@@ -1,0 +1,203 @@
+"use strict";
+// خزانۃ الاحناف — static reader. No server: everything is JSON in data/.
+const REPORT_URL = ""; // later: basiqa-comments worker endpoint for corrections
+const $ = (s, el = document) => el.querySelector(s);
+const app = $("#app");
+const cache = {};
+let BOOKS = [], ABWAB = [];
+
+const getJSON = (u) => cache[u] || (cache[u] = fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); }));
+const book = (id) => getJSON(`data/${id}.json`);
+const sims = (id) => getJSON(`data/sim/${id}.json`).catch(() => ({}));
+const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const urNum = (n) => String(n).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]);
+
+// Arabic normalisation (same rules as the build script)
+const TASH = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
+const norm = (s) => s.replace(TASH, "").replace(/[إأآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/ؤ/g, "و").replace(/ئ/g, "ي");
+function makeRx(q) {
+  const cls = { "ا": "[اأإآٱ]", "ي": "[يىئ]", "ه": "[هة]", "و": "[وؤ]" };
+  const parts = [...norm(q).trim()].map(ch => ch === " " ? "\\s+" : (cls[ch] || ch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) + "[\\u0610-\\u061A\\u064B-\\u065F\\u0670\\u0640]*");
+  return parts.length ? new RegExp(parts.join(""), "g") : null;
+}
+const hl = (text, rx) => rx ? esc(text).replace(rx, m => `<mark>${m}</mark>`) : esc(text);
+
+// themes
+$("#tbtn").onclick = () => { $("#tmenu").hidden = !$("#tmenu").hidden; };
+document.querySelectorAll("#tmenu button").forEach(b => {
+  if (b.dataset.t === document.documentElement.dataset.theme) b.classList.add("on");
+  b.onclick = () => {
+    document.documentElement.dataset.theme = b.dataset.t;
+    try { localStorage.setItem("theme", b.dataset.t); } catch (e) {}
+    document.querySelectorAll("#tmenu button").forEach(x => x.classList.toggle("on", x === b));
+    $("#tmenu").hidden = true;
+  };
+});
+$("#qform").onsubmit = (e) => { e.preventDefault(); const v = $("#q").value.trim(); if (v) location.hash = `#/s?q=${encodeURIComponent(v)}`; };
+
+function parse() {
+  const h = location.hash.replace(/^#\/?/, "");
+  const [path, qs] = h.split("?");
+  return { parts: path.split("/").filter(Boolean).map(decodeURIComponent), q: new URLSearchParams(qs || "") };
+}
+
+async function route() {
+  const { parts, q } = parse();
+  window.scrollTo(0, 0);
+  try {
+    if (!parts.length) return home();
+    if (parts[0] === "b") return reader(parts[1], +(parts[2] || 1), q);
+    if (parts[0] === "s") return search(q.get("q") || "");
+    if (parts[0] === "abwab") return abwabPage();
+    if (parts[0] === "about") return about();
+    home();
+  } catch (e) { app.innerHTML = `<p class="center muted">یہ صفحہ نہیں کھل سکا۔</p>`; console.error(e); }
+}
+
+function home() {
+  document.title = "خزانۃ الاحناف";
+  app.innerHTML = `<h2>فقہ حنفی · کتاب الطہارۃ (نمونہ)</h2>
+  <p class="muted">ہدایہ کی کتاب الطہارات اپنی شروح اور ردالمحتار کے ساتھ۔ کسی عبارت پر کلک کریں تو دوسری کتابوں میں اسی بحث کے مقامات سامنے آ جائیں گے۔</p>
+  <div class="grid">${BOOKS.map(b => `<a class="card" href="#/b/${b.id}/1">
+    <div class="t">${esc(b.title)}</div>
+    <div>${esc(b.author)} <span class="muted">(م ${urNum(b.death)}ھ)</span></div>
+    <div class="muted small">${esc(b.role)}<span class="badge">${urNum(b.count)} صفحات</span>${b.partial ? '<span class="badge">جاری</span>' : ""}</div></a>`).join("")}</div>`;
+}
+
+async function abwabPage() {
+  document.title = "ابواب · خزانۃ الاحناف";
+  app.innerHTML = `<h2>ابواب کا نقشہ</h2><p class="muted">ہر باب ہر کتاب میں کہاں ہے، یہ خودکار طریقے سے عنوانات ملا کر بنایا گیا ہے۔</p>
+  <table class="ab"><tr><th>باب</th>${BOOKS.map(b => `<th>${esc(b.title)}</th>`).join("")}</tr>
+  ${ABWAB.map(a => `<tr><td>${esc(a.name)}</td>${BOOKS.map(b => { const x = a.at[b.id]; return `<td>${x ? `<a href="#/b/${b.id}/${x[1] + 1}">${esc(x[0])}</a>` : "—"}</td>`; }).join("")}</tr>`).join("")}</table>`;
+}
+
+function about() {
+  document.title = "تعارف · خزانۃ الاحناف";
+  app.innerHTML = `<h2>تعارف</h2>
+  <p>خزانۃ الاحناف اہلِ سنت و جماعت کی حنفی کتب کا مفت آن لائن مکتبہ ہے۔ اس میں صرف اہلِ سنت کی معتبر کتب شامل کی جاتی ہیں۔</p>
+  <p>یہ نمونہ ہے: ہدایہ کی کتاب الطہارات، عنایہ، فتح القدیر، بنایہ اور ردالمحتار۔ متن الجامع کے کتب خانے (مکتبۃ المسجد النبوی کے نسخے) سے خودکار طریقے سے لیا گیا ہے، اس لیے اس میں غلطیاں ہو سکتی ہیں۔ ہر صفحے پر «غلطی بتائیں» کا بٹن ہے۔</p>
+  <p>«مشابہ مباحث» کا پینل خودکار ہے: عبارتوں کی لفظی مشابہت سے دوسری کتابوں کے مقامات دکھاتا ہے۔ کوئی ربط غلط لگے تو اسے بھی بتائیں۔</p>`;
+}
+
+const MODES = { t: "متن", ts: "متن و اصل", s: "اصل" };
+async function reader(id, n, q) {
+  const data = await book(id);
+  const meta = data.meta, total = data.pages.length;
+  n = Math.min(Math.max(1, n || 1), total);
+  const mode = q.get("m") || localStorage.getItem("mode") || "t";
+  const rx = q.get("h") ? makeRx(q.get("h")) : null;
+  const pg = data.pages[n - 1];
+  document.title = `${meta.title} · خزانۃ الاحناف`;
+  const tocOpts = data.toc.map(([t, i]) => `<option value="${i + 1}" ${i + 1 <= n ? "data-past" : ""}>${esc(t.slice(0, 60))}</option>`).join("");
+  const go = (k) => `#/b/${id}/${k}${mode !== "t" ? `?m=${mode}` : ""}`;
+  app.innerHTML = `<div class="bar">
+    <a href="#/">کتب</a> ‹ <b class="ar" style="font-size:20px">${esc(meta.title)}</b>
+    <select id="toc"><option value="">فہرست</option>${tocOpts}</select>
+    <a class="btn" href="${go(Math.max(1, n - 1))}">→ پچھلا</a>
+    <span>صفحہ <input id="pn" type="number" min="1" max="${total}" value="${n}" style="width:70px"> / ${urNum(total)}</span>
+    <a class="btn" href="${go(Math.min(total, n + 1))}">اگلا ←</a>
+    <span class="seg">${Object.entries(MODES).map(([k, v]) => `<button data-m="${k}" class="${k === mode ? "on" : ""}">${v}</button>`).join("")}</span>
+  </div>
+  <div class="reader ${mode === "ts" ? "scanmode" : mode === "s" ? "onlyscan" : ""}">
+    <section class="textcol"><div class="page ptext" id="ptext">${pg.t.map((p, j) => `<p data-j="${j}" class="${/^\s*[\(\[«]?\s*(كتاب|باب|فصل)/.test(p) && p.length < 70 ? "h" : ""}">${hl(p, rx)}</p>`).join("") || '<p class="muted">اس صفحے پر متن نہیں۔</p>'}
+      <div class="pmeta"><span>${esc(meta.edition)} · اصل نسخے کا صفحہ ${urNum(pg.p)}</span>
+      <span><a href="${meta.aljam3}" target="_blank" rel="noopener">الجامع پر ماخذ</a> · <a href="#" id="rep">غلطی بتائیں</a></span></div></div></section>
+    ${mode !== "t" ? `<section class="scan" id="scan"><p class="muted">اصل صفحہ لوڈ ہو رہا ہے…</p></section>` : ""}
+    <aside class="side" id="side"></aside>
+  </div>`;
+  const toc = $("#toc"); const past = [...toc.querySelectorAll("option[data-past]")].pop(); if (past) past.selected = true;
+  toc.onchange = () => { if (toc.value) location.hash = go(toc.value); };
+  $("#pn").onchange = (e) => { location.hash = go(e.target.value); };
+  document.querySelectorAll(".seg button").forEach(b => b.onclick = () => { localStorage.setItem("mode", b.dataset.m); location.hash = `#/b/${id}/${n}?m=${b.dataset.m}`; });
+  $("#rep").onclick = (e) => { e.preventDefault(); report(meta, pg, ""); };
+  document.querySelectorAll("#ptext p[data-j]").forEach(p => p.onclick = () => {
+    document.querySelectorAll("#ptext p.sel").forEach(x => x.classList.remove("sel"));
+    p.classList.add("sel"); similar(id, n - 1, +p.dataset.j);
+  });
+  babPanel(id, n - 1);
+  if (mode !== "t") scan(meta, pg.p);
+}
+
+// bab-level panel: the same bab in the other books
+function babPanel(id, idx) {
+  let cur = null;
+  for (const a of ABWAB) { const x = a.at[id]; if (x && x[1] <= idx && (!cur || x[1] > cur.at[id][1])) cur = a; }
+  const others = cur ? BOOKS.filter(b => b.id !== id && cur.at[b.id]) : [];
+  $("#side").innerHTML = `<h3>مشابہ مباحث</h3><div class="note">خودکار · کسی عبارت پر کلک کریں تو اس کے مشابہ مقامات یہاں آئیں گے</div>
+  ${cur ? `<div class="b"><b>باب: ${esc(cur.name)}</b></div>${others.map(b => `<div class="sitem"><a href="#/b/${b.id}/${cur.at[b.id][1] + 1}">${esc(b.title)}</a><div class="b ar">${esc(cur.at[b.id][0])}</div></div>`).join("") || '<p class="muted small">دوسری کتابوں میں یہ باب نہیں ملا۔</p>'}` : '<p class="muted small">اس صفحے کا باب طے نہیں ہو سکا۔</p>'}`;
+}
+
+async function similar(id, pi, j) {
+  const side = $("#side");
+  side.innerHTML = `<h3>مشابہ مباحث</h3><div class="note">خودکار · لوڈ ہو رہا ہے…</div>`;
+  const m = await sims(id);
+  const hits = m[`${pi}:${j}`] || [];
+  const rows = await Promise.all(hits.map(async ([bid, p, k, s]) => {
+    const d = await book(bid); const b = BOOKS.find(x => x.id === bid);
+    return `<div class="sitem"><a href="#/b/${bid}/${p + 1}">${esc(b ? b.title : bid)} · صفحہ ${urNum(p + 1)}</a>
+      <div class="x">${esc((d.pages[p].t[k] || "").slice(0, 260))}</div>
+      <button class="bad" data-r="${bid}|${p}|${k}">غلط ربط بتائیں</button></div>`;
+  }));
+  side.innerHTML = `<h3>مشابہ مباحث</h3><div class="note">خودکار · عبارتوں کی لفظی مشابہت سے، نظرِ ثانی کے بغیر</div>
+    ${rows.join("") || '<p class="muted small">اس عبارت کے مشابہ مقامات نہیں ملے۔</p>'}
+    <p><a href="#" id="back" class="small">باب کے مقامات دیکھیں</a></p>`;
+  $("#back").onclick = (e) => { e.preventDefault(); babPanel(id, pi); };
+  side.querySelectorAll(".bad").forEach(b => b.onclick = async () => {
+    const d = await book(id); report(d.meta, d.pages[pi], `غلط ربط: ${b.dataset.r}`);
+  });
+}
+
+// scan view with pdf.js (range requests, only the needed page is fetched)
+let pdfjs = null; const pdfDocs = {};
+async function scan(meta, pageNo) {
+  const box = $("#scan");
+  const fail = () => { box.innerHTML = `<p class="muted">اصل صفحہ یہاں نہیں کھل سکا۔</p><p><a href="${meta.aljam3}" target="_blank" rel="noopener">الجامع پر اصل نسخہ کھولیں</a></p>`; };
+  try {
+    if (!pdfjs) {
+      await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+      pdfjs = window.pdfjsLib; pdfjs.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
+    const doc = await (pdfDocs[meta.id] || (pdfDocs[meta.id] = pdfjs.getDocument({ url: meta.pdf, disableAutoFetch: true, disableStream: true, rangeChunkSize: 262144 }).promise));
+    const page = await doc.getPage(Math.min(pageNo, doc.numPages));
+    const vp = page.getViewport({ scale: 1.6 });
+    const c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height;
+    await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+    box.innerHTML = ""; box.appendChild(c);
+  } catch (e) { console.warn(e); delete pdfDocs[meta.id]; fail(); }
+}
+
+async function search(qs) {
+  $("#q").value = qs;
+  document.title = `تلاش: ${qs} · خزانۃ الاحناف`;
+  const rx = makeRx(qs);
+  if (!rx || norm(qs).trim().length < 2) { app.innerHTML = `<p class="muted">کم از کم دو حرف لکھیں۔</p>`; return; }
+  app.innerHTML = `<h2>تلاش: <span class="ar">${esc(qs)}</span></h2><p class="muted" id="st">کتابیں پڑھی جا رہی ہیں…</p><div id="res"></div>`;
+  const res = $("#res"); let count = 0; const per = [];
+  for (const b of BOOKS) {
+    const d = await book(b.id); const hits = [];
+    d.pages.forEach((pg, i) => pg.t.forEach(t => { rx.lastIndex = 0; if (rx.test(t)) hits.push([i, t]); }));
+    count += hits.length; per.push([b, hits]);
+    $("#st").textContent = `${urNum(count)} مقامات ملے`;
+  }
+  res.innerHTML = per.filter(x => x[1].length).map(([b, hits]) => `<h3>${esc(b.title)} <span class="badge">${urNum(hits.length)}</span></h3>
+    ${hits.slice(0, 40).map(([i, t]) => { rx.lastIndex = 0; const m = rx.exec(t); const at = m ? Math.max(0, m.index - 90) : 0;
+      return `<div class="hit"><a href="#/b/${b.id}/${i + 1}?h=${encodeURIComponent(qs)}">صفحہ ${urNum(i + 1)}</a><div class="snip">${at ? "… " : ""}${hl(t.slice(at, at + 260), rx)} …</div></div>`; }).join("")}
+    ${hits.length > 40 ? `<p class="muted small">مزید ${urNum(hits.length - 40)} مقامات</p>` : ""}`).join("") || `<p class="muted">کچھ نہیں ملا۔</p>`;
+}
+
+function report(meta, pg, extra) {
+  const dlg = $("#report");
+  $("#repwhere").textContent = `${meta.title} · اصل صفحہ ${urNum(pg.p)}${extra ? " · " + extra : ""}`;
+  $("#repold").value = (window.getSelection() + "").trim(); $("#repnew").value = ""; $("#repnote").textContent = "";
+  dlg.showModal();
+  $("#repsend").onclick = async (e) => {
+    const r = { book: meta.id, page: pg.p, old: $("#repold").value, new: $("#repnew").value, extra, at: new Date().toISOString() };
+    if (REPORT_URL) { e.preventDefault(); try { await fetch(REPORT_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(r) }); dlg.close(); } catch (x) { $("#repnote").textContent = "رپورٹ نہیں جا سکی، دوبارہ کوشش کریں۔"; } return; }
+    e.preventDefault();
+    try { const a = JSON.parse(localStorage.getItem("reports") || "[]"); a.push(r); localStorage.setItem("reports", JSON.stringify(a)); } catch (x) {}
+    $("#repnote").textContent = "شکریہ۔ رپورٹ بھیجنے کا نظام جلد چالو ہوگا، تب تک یہ رپورٹ آپ کے آلے پر محفوظ ہے۔";
+  };
+}
+
+Promise.all([getJSON("data/books.json"), getJSON("data/abwab.json")]).then(([b, a]) => { BOOKS = b; ABWAB = a; addEventListener("hashchange", route); route(); })
+  .catch(() => { app.innerHTML = `<p class="center muted">کتابوں کا ڈیٹا ابھی تیار نہیں ہوا۔</p>`; });
